@@ -1,0 +1,84 @@
+name: Build and publish
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          path: main
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          java-version: 25
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare signing key
+        working-directory: main
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::The SIGNING_KEY secret is missing. Add it under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          echo "$SIGNING_KEY" | base64 -d > signingkey.jks
+
+      - name: Build Comix
+        working-directory: main
+        env:
+          ALIAS: comix
+          KEY_STORE_PASSWORD: comixmihon
+          KEY_PASSWORD: comixmihon
+        run: ./gradlew :src:en:comix:assembleRelease
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f main/signingkey.jks
+
+      - name: Checkout repo branch
+        uses: actions/checkout@v4
+        with:
+          path: repo
+          fetch-depth: 0
+
+      - name: Publish extension repo
+        run: |
+          cd repo
+          if git ls-remote --exit-code --heads origin repo >/dev/null; then
+            git fetch origin repo
+            git checkout repo
+          else
+            git checkout --orphan repo
+            git rm -rf --quiet . || true
+          fi
+          python3 ../main/.github/scripts/publish.py ../main .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to publish"
+          else
+            git commit -m "Publish Comix build ${GITHUB_SHA::7}"
+            git push origin repo
+          fi
