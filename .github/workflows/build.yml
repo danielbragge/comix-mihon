@@ -43,6 +43,8 @@ jobs:
             exit 1
           fi
           echo "$SIGNING_KEY" | base64 -d > signingkey.jks
+          fp=$(keytool -exportcert -alias comix -keystore signingkey.jks -storepass comixmihon | sha256sum | cut -d' ' -f1)
+          echo "SIGNING_FINGERPRINT=$fp" >> "$GITHUB_ENV"
 
       - name: Build Comix
         working-directory: main

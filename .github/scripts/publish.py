@@ -4,6 +4,7 @@ Usage: publish.py <source checkout> <repo branch checkout>
 """
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -24,7 +25,8 @@ apk_dir.mkdir(parents=True)
 icon_dir.mkdir(parents=True, exist_ok=True)
 
 index = []
-fingerprint = None
+# SHA-256 of the signing certificate, set by the workflow from the keystore
+fingerprint = os.environ.get("SIGNING_FINGERPRINT") or None
 
 for info_file in sorted(src.glob("src/*/*/build/keiyoushi-source-info.json")):
     module_dir = info_file.parent.parent
