@@ -1,0 +1,19 @@
+[
+  {
+    "name": "Tachiyomi: Comix",
+    "pkg": "eu.kanade.tachiyomi.extension.en.comixpersonal",
+    "apk": "tachiyomi-en.comixpersonal-v1.6.68.apk",
+    "lang": "en",
+    "code": 106068,
+    "version": "1.6.68",
+    "nsfw": 1,
+    "sources": [
+      {
+        "id": 7537715367149829912,
+        "lang": "en",
+        "name": "Comix",
+        "baseUrl": "https://comix.to"
+      }
+    ]
+  }
+]
